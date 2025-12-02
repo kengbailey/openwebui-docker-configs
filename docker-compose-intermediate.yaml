@@ -1,0 +1,86 @@
+services:
+
+  redis-webui:
+    image: redis:8
+    container_name: redis-webui
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  postgres-webui:
+    image: postgres:17
+    container_name: postgres-webui
+    environment:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - POSTGRES_DB
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "5454:5432"
+    volumes:
+      - ${POSTGRES_DATA_PATH}:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  minio-webui:
+    image: minio/minio:latest
+    container_name: minio-webui
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"  
+      - "9001:9001"  
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - ${MINIO_DATA_PATH}:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: minio-webui-init
+    depends_on:
+      minio-webui:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set myminio http://minio-webui:9000 minioadmin minioadmin;
+      mc mb --ignore-existing myminio/openwebui;
+      exit 0;
+      "
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:latest
+    container_name: openwebui
+    ports:
+      - "3000:8080"
+    environment:
+      - DATABASE_URL
+      - ENV
+      - DOCKER
+      - ENABLE_WEBSOCKET_SUPPORT
+      - WEBSOCKET_MANAGER
+      - WEBSOCKET_REDIS_URL
+      - REDIS_URL
+      - DEFAULT_USER_ROLE
+      - ENABLE_USER_WEBHOOKS
+      - ENABLE_VERSION_UPDATE_CHECK
+      - ENABLE_AUTOCOMPLETE_GENERATION
+      - ENABLE_EVALUATION_ARENA_MODELS
+      - ENABLE_SIGNUP_PASSWORD_CONFIRMATION
+      - STORAGE_PROVIDER
+      - S3_ACCESS_KEY_ID
+      - S3_SECRET_ACCESS_KEY
+      - S3_ENDPOINT_URL
+      - S3_REGION_NAME
+      - S3_BUCKET_NAME
+      - S3_ENABLE_TAGGING
+    restart: unless-stopped
+    depends_on:
+      - redis-webui
+      - postgres-webui
+      - minio-webui

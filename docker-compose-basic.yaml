@@ -1,0 +1,15 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:latest
+    container_name: openwebui
+    ports:
+      - "3000:8080"
+    environment:
+      - DOCKER
+      - DEFAULT_USER_ROLE
+      - ENABLE_USER_WEBHOOKS
+      - ENABLE_VERSION_UPDATE_CHECK
+      - ENABLE_AUTOCOMPLETE_GENERATION
+      - ENABLE_EVALUATION_ARENA_MODELS
+      - ENABLE_SIGNUP_PASSWORD_CONFIRMATION
+    restart: unless-stopped

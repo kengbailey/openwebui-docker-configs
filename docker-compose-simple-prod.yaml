@@ -1,0 +1,47 @@
+services:
+
+  redis-webui:
+    image: redis:8
+    container_name: redis-webui
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  postgres-webui:
+    image: postgres:17
+    container_name: postgres-webui
+    environment:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - POSTGRES_DB
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "5454:5432"
+    volumes:
+      - ${POSTGRES_DATA_PATH}:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:latest
+    container_name: openwebui
+    ports:
+      - "3000:8080"
+    environment:
+      - DOCKER
+      - DATABASE_URL
+      - ENV
+      - ENABLE_WEBSOCKET_SUPPORT
+      - WEBSOCKET_MANAGER
+      - WEBSOCKET_REDIS_URL
+      - REDIS_URL
+      - DEFAULT_USER_ROLE
+      - ENABLE_USER_WEBHOOKS
+      - ENABLE_VERSION_UPDATE_CHECK
+      - ENABLE_AUTOCOMPLETE_GENERATION
+      - ENABLE_EVALUATION_ARENA_MODELS
+      - ENABLE_SIGNUP_PASSWORD_CONFIRMATION
+    restart: unless-stopped
+    depends_on:
+      - redis-webui
+      - postgres-webui
